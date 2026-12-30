@@ -19,14 +19,13 @@
       perSystem = pkgs:
         let
           coreSrc = import ./nix/bitcoin-core-src.nix { inherit pkgs; };
-          libevent = import ./nix/libevent.nix { inherit pkgs coreSrc; };
-          libbitcoind_c = import ./nix/bitcoind-c.nix { inherit pkgs coreSrc libevent shimSrc; };
+          libbitcoind_c = import ./nix/bitcoind-c.nix { inherit pkgs coreSrc shimSrc; };
           harness = import ./nix/harness.nix { inherit pkgs libbitcoind_c testSrc; };
         in
         {
           packages = {
             default = libbitcoind_c;
-            inherit libbitcoind_c libevent;
+            inherit libbitcoind_c;
             bitcoin-core-src = coreSrc;
             bitcoind-c-test = harness.bin;
           };

@@ -1,6 +1,6 @@
 # libbitcoind_c: Bitcoin Core's node, run in-process, as a shared library with a C ABI.
 # Native on Linux and macOS; on Windows a cross build with logos-nix's MinGW (mcf, UCRT).
-{ pkgs, coreSrc, libevent, shimSrc }:
+{ pkgs, coreSrc, shimSrc }:
 
 let
   inherit (pkgs) lib stdenv;
@@ -19,25 +19,24 @@ stdenv.mkDerivation {
   src = shimSrc;
 
   nativeBuildInputs = [ pkgs.buildPackages.cmake pkgs.buildPackages.ninja ];
-  buildInputs = [ boost libevent ];
+  buildInputs = [ boost ];
 
   cmakeFlags = [
     "-DBITCOIN_SRC=${coreSrc}"
     # Header paths reach __FILE__ through asserts in inline code.
-    "-DLOGOS_EXTRA_PREFIX_MAPS=${boost.dev}=/boost;${libevent}=/libevent"
+    "-DLOGOS_EXTRA_PREFIX_MAPS=${boost.dev}=/boost"
   ];
 
   installPhase = ''
     runHook preInstall
     cmake --install . --component bitcoind_c --prefix "$out"
-    # Core is MIT; the subtrees and libevent carry their own notices. lib/ is where module
+    # Core is MIT; the subtrees carry their own notices. lib/ is where module
     # staging looks.
     install -Dm0644 ${coreSrc}/COPYING "$out/lib/COPYING.bitcoin"
     {
       for f in src/leveldb/LICENSE src/secp256k1/COPYING src/crc32c/LICENSE src/minisketch/LICENSE; do
         echo "==> $f"; cat "${coreSrc}/$f"; echo
       done
-      echo "==> libevent LICENSE"; cat ${libevent}/share/licenses/libevent/LICENSE
     } > "$out/lib/NOTICES.bitcoind_c"
     runHook postInstall
   '';
@@ -72,7 +71,7 @@ stdenv.mkDerivation {
   # strip would invalidate the linker's ad-hoc signature on macOS.
   dontStrip = isDarwin;
 
-  passthru = { inherit coreSrc libevent; };
+  passthru = { inherit coreSrc; };
 
   meta = {
     description = "Bitcoin Core's node, run in-process behind a C ABI";

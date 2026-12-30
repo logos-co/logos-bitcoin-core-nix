@@ -4,9 +4,8 @@ Bitcoin Core's node, built as a shared library with a C ABI, so a Logos module c
 in-process instead of supervising a `bitcoind` executable.
 
 ```
-packages.<target>.bitcoin-core-src   # Bitcoin Core v31.3 (tag, by hash) + patches/bitcoin
+packages.<target>.bitcoin-core-src   # Bitcoin Core v32.2 (tag, by hash) + patches/bitcoin
 packages.<target>.libbitcoind_c      # libbitcoind_c: the node behind the C ABI in shim/bitcoind_c.h
-packages.<target>.libevent           # libevent 2.1.12 as Core's depends builds it, static
 packages.<target>.bitcoind-c-test    # the C test harness
 checks.<system>.harness              # runs the harness offline against the library
 ```
@@ -75,8 +74,8 @@ Consensus, validation, P2P code and the RPC methods are upstream's.
 
 Core's own CMake builds the node as the static library `bitcoin_node`. `shim/CMakeLists.txt`
 adds Core's tree with `add_subdirectory(... EXCLUDE_FROM_ALL)` and builds only
-`bitcoind_c`: no wallet, GUI, ZMQ, IPC, external signer or executables. Its dependencies are
-Boost's headers and libevent, which is built static from Core's depends recipe.
+`bitcoind_c`: no wallet, GUI, ZMQ, IPC, external signer or executables. Its only external
+dependency is Boost's headers (Core 32 dropped `libevent`).
 
 - `-fvisibility=hidden` is set globally before `add_subdirectory`. As a target property it
   broke `dynamic_cast` in the Monero work (hidden typeinfo on one side, default on the other).
@@ -102,6 +101,19 @@ reorg left unflushed in a child process that is then killed, after which the nod
 that datadir and serve and reorg its filters again, and with `--tor[=host:port]` signet cycles through the SOCKS proxy that report whether each
 cycle reached a peer. On Windows, copy `packages.x86_64-windows.bitcoind-c-test`'s `bin/` over
 and run `bitcoind-c-test.exe <workdir>`; CI does that under wine and on windows-latest.
+
+## Verified, 2026-12-30: 32.2
+
+Patches 0002 and 0005 rebased onto v32.2 (`ClearProxies()` placement in `src/netbase.cpp` and
+`Sock::RecvEvent | Sock::SendEvent | Sock::ErrorEvent` + `timeout` parameter in
+`ConnectToSocket`); 0001, 0003, 0004 and 0006 apply unchanged (`bitcoin/bitcoin#34261` remains
+open upstream). Core 32 dropped `libevent` and replaced `boost::signals2` on
+`CClientUIInterface` with `btcsignals::signal`, so `nix/libevent.nix` is gone and
+`shim/bitcoind_c.cpp` connects directly to `uiInterface.{ThreadSafeMessageBox,ThreadSafeQuestion,InitMessage}`.
+On aarch64-darwin the library exports its 9 functions and the harness passes: cycles in
+131–286 ms to running and 144–205 ms to stop, `-server=1` HTTP RPC cycles pass without
+`libevent`, stops with connects in flight in 120–179 ms, and the reorg, kill, restart test
+passes.
 
 ## Verified, 2026-11-26: 31.3
 
@@ -137,5 +149,5 @@ built: there was no builder for them.
 
 ## Licence
 
-Bitcoin Core is MIT (`lib/COPYING.bitcoin`). LevelDB, secp256k1, crc32c, minisketch and
-libevent notices are collected in `lib/NOTICES.bitcoind_c`.
+Bitcoin Core is MIT (`lib/COPYING.bitcoin`). LevelDB, secp256k1, crc32c and minisketch
+notices are collected in `lib/NOTICES.bitcoind_c`.

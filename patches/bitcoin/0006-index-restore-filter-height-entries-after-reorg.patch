@@ -1,4 +1,4 @@
-From 530a2337173f14560062d5afdf1aa9b730dfa365 Mon Sep 17 00:00:00 2001
+From e398e167ed5b62fd1e5e05024c633fa986119e12 Mon Sep 17 00:00:00 2001
 From: Dario Gabriel Lipicar <dario@status.im>
 Date: Tue, 24 Nov 2026 10:50:34 -0300
 Subject: [PATCH 6/6] index: restore the filter index's height entries after a
@@ -24,7 +24,7 @@ entry is missing from the hash index the existing check still fails.
  2 files changed, 31 insertions(+)
 
 diff --git a/src/index/blockfilterindex.cpp b/src/index/blockfilterindex.cpp
-index 67fa1fa..49566bf 100644
+index a0beb51..c271c7e 100644
 --- a/src/index/blockfilterindex.cpp
 +++ b/src/index/blockfilterindex.cpp
 @@ -14,6 +14,7 @@
@@ -35,7 +35,7 @@ index 67fa1fa..49566bf 100644
  #include <serialize.h>
  #include <streams.h>
  #include <sync.h>
-@@ -23,6 +24,7 @@
+@@ -24,6 +25,7 @@
  #include <util/hasher.h>
  #include <util/log.h>
  #include <util/syserror.h>
@@ -43,7 +43,7 @@ index 67fa1fa..49566bf 100644
  
  #include <cerrno>
  #include <exception>
-@@ -114,6 +116,7 @@ bool BlockFilterIndex::CustomInit(const std::optional<interfaces::BlockRef>& blo
+@@ -123,6 +125,7 @@ bool BlockFilterIndex::CustomInit(const std::optional<interfaces::BlockRef>& blo
      }
  
      if (block) {
@@ -51,7 +51,7 @@ index 67fa1fa..49566bf 100644
          auto op_last_header = ReadFilterHeader(block->height, block->hash);
          if (!op_last_header) {
              LogError("Cannot read last block filter header; index may be corrupted");
-@@ -232,6 +235,31 @@ size_t BlockFilterIndex::WriteFilterToDisk(FlatFilePos& pos, const BlockFilter&
+@@ -241,6 +244,31 @@ size_t BlockFilterIndex::WriteFilterToDisk(FlatFilePos& pos, const BlockFilter&
      return data_size;
  }
  
@@ -84,7 +84,7 @@ index 67fa1fa..49566bf 100644
  {
      std::pair<uint256, DBVal> read_out;
 diff --git a/src/index/blockfilterindex.h b/src/index/blockfilterindex.h
-index 0bb4a74..cc75788 100644
+index 12b5741..36c872b 100644
 --- a/src/index/blockfilterindex.h
 +++ b/src/index/blockfilterindex.h
 @@ -62,6 +62,9 @@ private:
