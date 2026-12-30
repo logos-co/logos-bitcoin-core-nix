@@ -1,7 +1,7 @@
-From 3737d59a16c4c9ad9413658dee1fe3b373c2b918 Mon Sep 17 00:00:00 2001
+From fb457a2febea4b65e518a15878952231d7f7e438 Mon Sep 17 00:00:00 2001
 From: Dario Gabriel Lipicar <dario@status.im>
 Date: Sat, 10 Oct 2026 21:02:59 -0300
-Subject: [PATCH 5/5] netbase: wait for an outbound connect in slices that
+Subject: [PATCH 5/6] netbase: wait for an outbound connect in slices that
  notice the network interrupt
 
 ConnectToSocket() waited for a non-blocking connect() for the whole of
@@ -15,7 +15,7 @@ g_socks5_interrupt, which CConnman::Interrupt() already sets, is set.
  1 file changed, 16 insertions(+), 8 deletions(-)
 
 diff --git a/src/netbase.cpp b/src/netbase.cpp
-index 46189a0..d1fb472 100644
+index b3033f7..5044a52 100644
 --- a/src/netbase.cpp
 +++ b/src/netbase.cpp
 @@ -16,6 +16,7 @@
@@ -26,12 +26,12 @@ index 46189a0..d1fb472 100644
  #include <atomic>
  #include <chrono>
  #include <cstdint>
-@@ -599,14 +600,21 @@ static bool ConnectToSocket(const Sock& sock, struct sockaddr* sockaddr, socklen
+@@ -604,14 +605,21 @@ static bool ConnectToSocket(const Sock& sock,
              // asynchronously. Thus, use async I/O api (select/poll)
              // synchronously to check for successful connection with a timeout.
-             const Sock::Event requested = Sock::RECV | Sock::SEND;
+             const Sock::Event requested = Sock::RecvEvent | Sock::SendEvent | Sock::ErrorEvent;
 -            Sock::Event occurred;
--            if (!sock.Wait(std::chrono::milliseconds{nConnectTimeout}, requested, &occurred)) {
+-            if (!sock.Wait(timeout, requested, &occurred)) {
 -                LogInfo("wait for connect to %s failed: %s\n",
 -                          dest_str,
 -                          NetworkErrorString(WSAGetLastError()));
@@ -40,7 +40,7 @@ index 46189a0..d1fb472 100644
 -                LogDebug(BCLog::NET, "connection attempt to %s timed out\n", dest_str);
 +            Sock::Event occurred{0};
 +            // In slices: CConnman::Interrupt() sets g_socks5_interrupt, and a shutdown must not wait out the timeout.
-+            const auto deadline{SteadyClock::now() + std::chrono::milliseconds{nConnectTimeout}};
++            const auto deadline{SteadyClock::now() + timeout};
 +            while (occurred == 0 && !g_socks5_interrupt) {
 +                const auto left{std::chrono::duration_cast<std::chrono::milliseconds>(deadline - SteadyClock::now())};
 +                if (left <= 0ms) break;
@@ -56,3 +56,6 @@ index 46189a0..d1fb472 100644
                  return false;
              }
  
+-- 
+2.54.0 (Apple Git-157)
+

@@ -4,13 +4,13 @@
 { pkgs }:
 
 let
-  version = "31.3";
+  version = "32.2";
 
   upstream = pkgs.fetchFromGitHub {
     owner = "bitcoin";
     repo = "bitcoin";
     tag = "v${version}";
-    hash = "sha256-xK2Dz3QoqMS6qxzrAR4EN+lczbTValn6o7mLHfKSBrs=";
+    hash = "sha256-i4sN+isgE/NFyjdxugUmRCU/YRMrse3VSX0Rq+wO1YA=";
   };
 
   patchDir = ../patches/bitcoin;

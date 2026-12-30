@@ -42,8 +42,6 @@
 #include <thread>
 #include <vector>
 
-#include <boost/signals2/connection.hpp>
-
 #ifndef WIN32
 #include <csignal>
 #endif
@@ -143,7 +141,7 @@ char* dup_c(const std::string& s)
 }
 
 // noui's handlers, minus stderr, and recording errors for BITCOIND_last_error().
-bool on_message(const bilingual_str& message, unsigned int style)
+void on_message(const bilingual_str& message, unsigned int style)
 {
     const bool secure = style & CClientUIInterface::SECURE;
     style &= ~CClientUIInterface::SECURE;
@@ -158,12 +156,12 @@ bool on_message(const bilingual_str& message, unsigned int style)
     default:
         if (!secure) LogInfo("%s\n", message.original);
     }
-    return false;
 }
 
 bool on_question(const bilingual_str&, const std::string& message, unsigned int style)
 {
-    return on_message(Untranslated(message), style);
+    on_message(Untranslated(message), style);
+    return false;
 }
 
 void on_init_message(const std::string& message)
@@ -181,9 +179,9 @@ bool library_startup_once()
     static bool ok = false;
     std::call_once(once, [] {
         ok = SetupNetworking();
-        uiInterface.ThreadSafeMessageBox_connect(on_message);
-        uiInterface.ThreadSafeQuestion_connect(on_question);
-        uiInterface.InitMessage_connect(on_init_message);
+        uiInterface.ThreadSafeMessageBox.connect(on_message);
+        uiInterface.ThreadSafeQuestion.connect(on_question);
+        uiInterface.InitMessage.connect(on_init_message);
 #ifndef WIN32
         // Core's sockets use MSG_NOSIGNAL/SO_NOSIGPIPE; anything else must not kill the host.
         struct sigaction old{};
